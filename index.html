@@ -80,6 +80,13 @@ body.drawer-open .arcade-drawer-backdrop{opacity:1;pointer-events:auto}body.draw
 .arcade-drawer-item:before{content:'▸';color:#71809f;font-size:13px}.arcade-drawer-item:hover{background:#ffffff0a;border-color:#ffffff16}.arcade-drawer-item.active{background:#5cf5e615;border-color:#5cf5e65c;color:var(--cyan)}.arcade-drawer-item.active:before{color:var(--cyan)}
 .arcade-drawer-home{margin-top:auto;width:100%;padding:12px;border:1px solid #5cf5e64a;border-radius:10px;background:#5cf5e610;color:var(--cyan);font:9px var(--pixel)}
 @media(max-width:600px){body.game-active main.shell{padding:0 8px}body.game-active .game-view{padding:10px 0 16px}body.game-active .game-head{margin:0 0 8px;padding:0 4px 0 52px}body.game-active .game-head .tag{display:none}body.game-active .stage{min-height:calc(100svh - 76px);padding:9px 7px;border-radius:12px}body.game-active .stage>canvas{max-height:calc(100svh - 140px)}.arcade-drawer-toggle{top:9px;left:8px;width:38px;height:38px}}
+
+/* Stats stay visible; arcade-home action lives inside the collapsible game menu */
+.game-head{display:flex;justify-content:center;align-items:center}
+.game-head h2{text-align:center}
+.game-menu-content .stats{display:none!important}
+.game-menu-home{display:inline-flex;align-items:center;justify-content:center;margin:10px 0 4px;padding:10px 14px;border:1px solid #5cf5e65c;border-radius:9px;background:#5cf5e610;color:var(--cyan);font:9px var(--pixel);letter-spacing:.2px}
+.game-menu-home:hover{background:#5cf5e620;border-color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -116,7 +123,7 @@ body.drawer-open .arcade-drawer-backdrop{opacity:1;pointer-events:auto}body.draw
 <article class="game-card" data-name="maze chase" data-category="classic"><div class="art" style="--glow:#4c3a91"><svg class="game-logo" viewBox="0 0 100 100" role="img" aria-label="Maze Chase logo"><path d="M13 13h74v74H13zM25 13v25h25V25h25v25H50v25H25V62" fill="none" stroke="#5cf5e6" stroke-width="7"/><path d="M42 48a12 12 0 1 0 0 24l12-12z" fill="#ffe17a"/><circle cx="72" cy="72" r="7" fill="#ff63b7"/></svg></div><div class="game-info"><h3>MAZE CHASE</h3><p>Clear the maze, collect power pellets, and evade ghosts.</p><div class="game-bottom"><span class="tag">CLASSIC · SOLO</span><button class="play" onclick="launch('mazechase')">PLAY ↗</button></div></div></article>
 <article class="game-card" data-name="arkanoid brick breaker" data-category="classic"><div class="art" style="--glow:#94603c"><svg class="game-logo" viewBox="0 0 100 100" role="img" aria-label="Arkanoid logo"><g stroke="#18213b" stroke-width="3"><path d="M12 14h23v13H12z" fill="#ff6381"/><path d="M38 14h23v13H38z" fill="#ffe17a"/><path d="M64 14h23v13H64z" fill="#5cf5e6"/><path d="M12 32h23v13H12z" fill="#a58bff"/><path d="M38 32h23v13H38z" fill="#ff9d66"/><path d="M64 32h23v13H64z" fill="#5cf5e6"/></g><circle cx="50" cy="65" r="7" fill="#ffe17a"/><path d="M28 85h44" stroke="#5cf5e6" stroke-width="8" stroke-linecap="round"/></svg></div><div class="game-info"><h3>ARKANOID</h3><p>Smash brick formations, catch power-ups, and clear levels.</p><div class="game-bottom"><span class="tag">CLASSIC · SOLO</span><button class="play" onclick="launch('arkanoid')">PLAY ↗</button></div></div></article>
 <article class="game-card" data-name="pinball" data-category="classic"><div class="art" style="--glow:#926d31"><svg class="game-logo" viewBox="0 0 100 100" role="img" aria-label="Pinball logo"><rect x="20" y="8" width="60" height="84" rx="9" fill="#192843" stroke="#ffe17a" stroke-width="4"/><circle cx="50" cy="30" r="10" fill="#ff6381"/><circle cx="32" cy="53" r="7" fill="#5cf5e6"/><circle cx="68" cy="53" r="7" fill="#a58bff"/><path d="M27 79l20-13m26 13L53 66" stroke="#ffe17a" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="46" r="4" fill="#fff"/></svg></div><div class="game-info"><h3>PINBALL</h3><p>Keep the ball alive, hit bumpers, and build huge scores.</p><div class="game-bottom"><span class="tag">CLASSIC · SOLO</span><button class="play" onclick="launch('pinball')">PLAY ↗</button></div></div></article></div><div class="empty-state" id="empty">NO GAMES FOUND. TRY ANOTHER SEARCH.</div></section>
-<section class="game-view" id="gameView"><div class="game-head"><button class="back" onclick="goHome()">← ARCADE</button><h2 id="gameTitle">SNAKE</h2><span class="tag">PLAYER 1</span></div><div class="stage" id="stage"></div></section>
+<section class="game-view" id="gameView"><div class="game-head"><h2 id="gameTitle">SNAKE</h2></div><div class="stage" id="stage"></div></section>
 </main><footer class="shell footer"><span>© 2026 <b>PIXEL ARCADE</b> · BUILT FOR THE LOVE OF PLAY</span><span>NO DOWNLOADS. JUST GOOD GAMES.</span></footer>
 <script>
 const $=s=>document.querySelector(s);let cleanup=()=>{},currentTimer=null;
@@ -125,22 +132,25 @@ function compactGameInterface(stage){
 const surfaces=stage.querySelectorAll('canvas,.board,.mine-grid,.roulette-panel,.blackjack-table,.arena-board,.game-surface');
 let surface=surfaces.length?surfaces[0]:null;
 let nodes=Array.from(stage.children);
-let candidates=nodes.filter(el=>el.matches('h3,.help,.stats,.arena-setup'));
+let stats=nodes.filter(el=>el.matches('.stats'));
+let candidates=nodes.filter(el=>el.matches('h3,.help,.arena-setup'));
 if(surface){
  let surfaceIndex=nodes.indexOf(surface);
- candidates=nodes.filter((el,index)=>index<surfaceIndex&&el.matches('h3,.help,.stats,.arena-setup,.game-actions'));
+ candidates=nodes.filter((el,index)=>index<surfaceIndex&&el.matches('h3,.help,.arena-setup,.game-actions'));
 }else{
- candidates=nodes.filter(el=>el.matches('h3,.help,.stats,.arena-setup'));
+ candidates=nodes.filter(el=>el.matches('h3,.help,.arena-setup'));
 }
-if(!candidates.length)return;
 let menu=document.createElement('details');menu.className='game-menu';
 let summary=document.createElement('summary');
-summary.innerHTML='<span class="game-menu-title">GAME MENU</span><span class="game-menu-subtitle">RULES · SCORE · OPTIONS</span><span class="game-menu-chevron">⌄</span>';
+summary.innerHTML='<span class="game-menu-title">GAME MENU</span><span class="game-menu-subtitle">RULES · OPTIONS</span><span class="game-menu-chevron">⌄</span>';
 let content=document.createElement('div');content.className='game-menu-content';
+let home=document.createElement('button');home.type='button';home.className='game-menu-home';home.textContent='← ARCADE HOME';home.onclick=goHome;
+content.append(home);
 menu.append(summary,content);
-let first=candidates[0];
-stage.insertBefore(menu,first);
+let first=candidates[0]||stats[0]||surface||stage.firstElementChild;
+if(first)stage.insertBefore(menu,first);
 candidates.forEach(el=>content.appendChild(el));
+stats.forEach(el=>menu.after(el));
 }
 function stopGame(){cleanup();cleanup=()=>{};if(currentTimer)clearTimeout(currentTimer);currentTimer=null}
 function browseGames(){const library=document.getElementById('games');if(!library)return;library.classList.remove('hidden');const gameView=document.getElementById('gameView');if(gameView){gameView.classList.remove('open');gameView.style.display='none'}requestAnimationFrame(()=>{const top=library.getBoundingClientRect().top+window.scrollY-12;window.scrollTo({top:Math.max(0,top),behavior:'smooth'})})}

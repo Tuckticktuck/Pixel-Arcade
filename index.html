@@ -107,10 +107,35 @@ function bindPad(){let html='';for(let p=0;p<Math.min(2,humans);p++){let dirs=p=
 function moveVector(p){if(p.id===0)return{x:(keys.d?1:0)-(keys.a?1:0),y:(keys.s?1:0)-(keys.w?1:0)};if(p.id===1)return{x:(keys.arrowright?1:0)-(keys.arrowleft?1:0),y:(keys.arrowdown?1:0)-(keys.arrowup?1:0)};return null}
 function hitsWall(x,y){return walls.some(w=>x+9>w.x&&x-9<w.x+w.w&&y+9>w.y&&y-9<w.y+w.h)}
 function nearestTarget(p,targets){let best=null,dist=1e9;targets.forEach(q=>{let d=Math.hypot(q.x-p.x,q.y-p.y);if(d<dist){best=q;dist=d}});return best}
-function aiVector(p){let targets;if(mode==='classic')targets=p.it?players.filter(q=>q!==p&&q.alive):players.filter(q=>q.it&&q.alive);else if(mode==='infection')targets=p.infected?players.filter(q=>q.alive&&!q.infected):players.filter(q=>q.alive&&q.infected);else targets=players.filter(q=>q.alive&&q.team!==p.team);let t=nearestTarget(p,targets);if(!t)return{x:Math.random()-.5,y:Math.random()-.5};let dx=t.x-p.x,dy=t.y-p.y,runAway=(mode==='classic'&&!p.it)||(mode==='infection'&&!p.infected);if(runAway){dx=-dx;dy=-dy}let d=Math.hypot(dx,dy)||1;return{x:dx/d,y:dy/d}}
+function aiVector(p){
+let targets;
+if(mode==='classic')targets=p.it?players.filter(q=>q!==p&&q.alive):players.filter(q=>q.it&&q.alive);
+else if(mode==='infection')targets=p.infected?players.filter(q=>q.alive&&!q.infected):players.filter(q=>q.alive&&q.infected);
+else targets=players.filter(q=>q.alive&&q.team!==p.team);
+if(!targets.length)return{x:Math.cos(p.id*2),y:Math.sin(p.id*2)};
+const flee=(mode==='classic'&&!p.it)||(mode==='infection'&&!p.infected);
+const target=targets.reduce((best,q)=>Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best,targets[0]);
+const tx=target.x+target.vx*.22,ty=target.y+target.vy*.22;
+const base=Math.atan2(ty-p.y,tx-p.x)+(flee?Math.PI:0);
+let bestAngle=base,bestScore=-Infinity;
+for(let n=0;n<24;n++){
+const a=n*Math.PI*2/24,dx=Math.cos(a),dy=Math.sin(a),look=58;
+let score=0;
+const nx=p.x+dx*look,ny=p.y+dy*look;
+if(nx<20||nx>W-20||ny<20||ny>H-20)score-=180;
+for(let step=1;step<=4;step++)if(hitsWall(p.x+dx*look*step/4,p.y+dy*look*step/4)){score-=260;break}
+const desired=Math.atan2(Math.sin(a-base),Math.cos(a-base));
+score-=Math.abs(desired)* (flee?18:25);
+const future= Math.hypot((p.x+dx*look)-tx,(p.y+dy*look)-ty);
+score+=flee?future*.72:-future*.72;
+players.forEach(q=>{if(q!==p&&q.alive&&q.id>=humans){const gap=Math.hypot(p.x+dx*34-q.x,p.y+dy*34-q.y);if(gap<25)score-=((25-gap)*2.2)}});
+if(score>bestScore){bestScore=score;bestAngle=a}
+}
+return{x:Math.cos(bestAngle),y:Math.sin(bestAngle)}
+}
 function collide(){if(tagCooldown>0)return;for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j];if(!a.alive||!b.alive||Math.hypot(a.x-b.x,a.y-b.y)>19)continue;if(mode==='classic'&&(a.it||b.it)){let old=a.it?a:b,other=old===a?b:a;old.it=false;other.it=true;other.tags++;tagCooldown=.9;$('#tagMsg').textContent='PLAYER '+(other.id+1)+' IS IT!'}else if(mode==='infection'){let inf=a.infected?a:b.infected?b:null,healthy=inf===a?b:inf===b?a:null;if(inf&&healthy&&!healthy.infected){healthy.infected=true;healthy.it=true;healthy.tags++;tagCooldown=.9;$('#tagMsg').textContent='PLAYER '+(healthy.id+1)+' IS INFECTED!'}}else if(mode==='teams'&&a.team!==b.team){let tagged=b;tagged.tags++;teamScore[a.team]++;tagged.x=tagged.id%2?415:65;tagged.y=tagged.id%2?295:65;tagged.stun=1;tagCooldown=.65;$('#tagMsg').textContent='TEAM '+(a.team+1)+' SCORES · '+teamScore[0]+'–'+teamScore[1];if(teamScore[a.team]>=5){finish('TEAM '+(a.team+1)+' WINS!');return}}}}
 function finish(msg){active=false;cancelAnimationFrame(raf);$('#tagStatus').textContent='MATCH OVER';$('#tagMsg').textContent=msg;draw()}
-function update(dt){remaining-=dt;tagCooldown=Math.max(0,tagCooldown-dt);if(remaining<=0){remaining=0;clock();if(mode==='classic'){let it=players.find(p=>p.it);finish(it?'PLAYER '+(it.id+1)+' FINISHED IT — EVERYONE ELSE WINS!':'TIME UP!')}else if(mode==='infection'){let survivors=players.filter(p=>!p.infected);finish(survivors.length?survivors.length+' SURVIVOR(S) WIN!':'THE INFECTION WINS!')}else finish(teamScore[0]===teamScore[1]?'DRAW!':'TEAM '+(teamScore[0]>teamScore[1]?1:2)+' WINS!');return}clock();players.forEach(p=>{if(!p.alive||p.stun>0){p.stun=Math.max(0,p.stun-dt);p.vx*=.8;p.vy*=.8;return}let v=moveVector(p)||aiVector(p),mag=Math.hypot(v.x,v.y)||1,speed=p.id<humans?142:112;p.vx=v.x/mag*speed;p.vy=v.y/mag*speed;let nx=Math.max(12,Math.min(W-12,p.x+p.vx*dt)),ny=Math.max(12,Math.min(H-12,p.y+p.vy*dt));if(!hitsWall(nx,p.y))p.x=nx;if(!hitsWall(p.x,ny))p.y=ny});collide();if(active)$('#tagStatus').textContent=mode==='teams'?'TEAM '+teamScore[0]+'–'+teamScore[1]:players.filter(p=>p.alive).map(p=>(p.it?'IT ':'')+(p.infected?'INFECTED ':'')+'P'+(p.id+1)).join(' · ')}
+function update(dt){remaining-=dt;tagCooldown=Math.max(0,tagCooldown-dt);if(remaining<=0){remaining=0;clock();if(mode==='classic'){let it=players.find(p=>p.it);finish(it?'PLAYER '+(it.id+1)+' FINISHED IT — EVERYONE ELSE WINS!':'TIME UP!')}else if(mode==='infection'){let survivors=players.filter(p=>!p.infected);finish(survivors.length?survivors.length+' SURVIVOR(S) WIN!':'THE INFECTION WINS!')}else finish(teamScore[0]===teamScore[1]?'DRAW!':'TEAM '+(teamScore[0]>teamScore[1]?1:2)+' WINS!');return}clock();players.forEach(p=>{if(!p.alive||p.stun>0){p.stun=Math.max(0,p.stun-dt);p.vx*=.8;p.vy*=.8;return}let v=moveVector(p)||aiVector(p),mag=Math.hypot(v.x,v.y)||1,speed=p.id<humans?142:128;p.vx=v.x/mag*speed;p.vy=v.y/mag*speed;let nx=Math.max(12,Math.min(W-12,p.x+p.vx*dt)),ny=Math.max(12,Math.min(H-12,p.y+p.vy*dt));if(!hitsWall(nx,p.y))p.x=nx;if(!hitsWall(p.x,ny))p.y=ny});collide();if(active)$('#tagStatus').textContent=mode==='teams'?'TEAM '+teamScore[0]+'–'+teamScore[1]:players.filter(p=>p.alive).map(p=>(p.it?'IT ':'')+(p.infected?'INFECTED ':'')+'P'+(p.id+1)).join(' · ')}
 function draw(){ctx.fillStyle='#080d1b';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#20304f';ctx.lineWidth=3;ctx.strokeRect(5,5,W-10,H-10);ctx.fillStyle='#17233b';walls.forEach(w=>{ctx.fillRect(w.x,w.y,w.w,w.h)});ctx.strokeStyle='#35496d';ctx.setLineDash([5,7]);ctx.beginPath();ctx.arc(W/2,H/2,48,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);players.forEach(p=>{ctx.globalAlpha=p.stun>0?.45:1;ctx.fillStyle=colors[p.id];ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f4f6ff';ctx.lineWidth=2;ctx.stroke();if(p.it||p.infected){ctx.fillStyle=p.infected?'#ff6381':'#ffe17a';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText(p.infected?'!':'IT',p.x,p.y-15)}ctx.globalAlpha=1;ctx.fillStyle='#f4f6ff';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(p.id<humans?'P'+(p.id+1):'CPU '+(p.id-humans+1),p.x,p.y+23)})}
 function loop(now){if(!active)return;let dt=Math.min(.04,(now-last)/1000);last=now;update(dt);draw();if(active)raf=requestAnimationFrame(loop)}
 $('#tagStart').onclick=()=>{bindPad();start()};bindPad();draw();cleanup=()=>{active=false;cancelAnimationFrame(raf);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);Object.keys(keys).forEach(k=>keys[k]=false)}

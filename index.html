@@ -113,28 +113,9 @@ body.drawer-open .arcade-drawer-backdrop{opacity:1;pointer-events:auto}body.draw
 .game-replay-surface:focus-visible{outline:2px solid var(--accent,#5cf5e6);outline-offset:4px}
 body:not(.game-active) .arcade-drawer-toggle{display:none!important}
 /* First-visit-style entry screen: shown on every page load. */
-.entry-gate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 15%,#292650 0,transparent 55%),#070a16;}
-.entry-gate[hidden]{display:none!important}.entry-card{width:min(100%,560px);padding:clamp(24px,6vw,46px);text-align:center;border:1px solid #465477;background:linear-gradient(145deg,#171f38,#0d1428);box-shadow:0 24px 80px #000a, inset 0 1px #ffffff12;}
-.entry-mark{width:76px;height:76px;margin:0 auto 22px;display:grid;place-items:center;border:3px solid var(--cyan);color:var(--cyan);font:30px var(--pixel);box-shadow:6px 6px 0 #286e78,0 0 28px #5cf5e633;}
-.entry-eyebrow{color:var(--cyan);font-size:9px;letter-spacing:3px;margin-bottom:16px}.entry-card h1{font:clamp(15px,3vw,21px)/1.8 var(--pixel);margin:0 0 14px}.entry-card p{max-width:410px;margin:0 auto;color:var(--muted);font-size:12px;line-height:1.8}.entry-actions{display:grid;gap:10px;margin:28px auto 0;max-width:330px}.entry-actions button{min-height:49px;padding:12px 16px;font:10px var(--pixel);line-height:1.7}.entry-full{background:var(--cyan);border:1px solid var(--cyan);color:#071019;box-shadow:4px 4px 0 #286e78}.entry-normal{background:transparent;border:1px solid var(--line);color:var(--white)}.entry-actions button:focus-visible{outline:2px solid var(--gold);outline-offset:4px}.entry-note{min-height:18px;margin-top:14px!important;color:var(--gold)!important;font-size:10px!important}
-body.entry-locked{overflow:hidden}
 </style>
 </head>
-<body><div class="entry-gate" id="entryGate" role="dialog" aria-modal="true" aria-labelledby="entryTitle" aria-describedby="entryDescription">
-  <div class="entry-card">
-    <div class="entry-mark" aria-hidden="true">PA</div>
-    <div class="entry-eyebrow">/// PIXEL ARCADE ///</div>
-    <h1 id="entryTitle">READY TO PLAY?</h1>
-    <p id="entryDescription">Choose how you want to enter the arcade. Full screen gives you a more immersive play space. If your browser blocks full screen, the arcade will open normally so you can still play.</p>
-    <div class="entry-actions">
-      <button class="entry-full" id="entryFullscreen" type="button">ENTER FULL SCREEN</button>
-      <button class="entry-normal" id="entryContinue" type="button">CONTINUE NORMALLY</button>
-    </div>
-    <p class="entry-note" id="entryNote" aria-live="polite"></p>
-  </div>
-</div>
-
-<header class="shell topbar">
+<body><header class="shell topbar">
 <a class="brand" href="#" aria-label="Pixel Arcade home"><svg class="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Pixel Arcade emblem"><path fill="#5cf5e6" d="M8 4h48v8h4v40h-8v8H12v-8H4V12h4z"/><path fill="#11172b" d="M16 12h32v8h8v24h-8v8H16v-8H8V20h8z"/><path fill="#ff63b7" d="M20 20h8v8h8v-8h8v24h-8v-8h-8v8h-8z"/><path fill="#5cf5e6" d="M28 28h8v8h-8z"/></svg>PIXEL ARCADE</a>
 <nav class="nav"><a href="#games">GAMES</a><a href="#about">ABOUT</a><span class="live">● READY TO PLAY</span></nav>
 </header>
@@ -785,34 +766,6 @@ actions(stage,reset,'NEW GAME');reset();cleanup=()=>{cancelAnimationFrame(raf);i
 
 $('#search').addEventListener('input',filterCards);let category='all';document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));filterCards()}));function filterCards(){let q=$('#search').value.toLowerCase(),count=0;document.querySelectorAll('.game-card').forEach(c=>{let show=(category==='all'||c.dataset.category===category)&&c.dataset.name.includes(q);c.style.display=show?'':'none';if(show)count++});$('#empty').style.display=count?'none':'block'}
 
-// Entry choice is intentionally shown on every fresh page load. Fullscreen
-// must be requested directly from the user's click; unsupported browsers can continue normally.
-(()=>{
- const gate=document.getElementById('entryGate');
- const full=document.getElementById('entryFullscreen');
- const normal=document.getElementById('entryContinue');
- const note=document.getElementById('entryNote');
- if(!gate||!full||!normal)return;
- document.body.classList.add('entry-locked');
- const close=()=>{gate.hidden=true;document.body.classList.remove('entry-locked')};
- normal.addEventListener('click',close);
- full.addEventListener('click',async()=>{
-   // Embedded browsers (including some iOS in-app browsers) block the Fullscreen API.
-   // Never leave the visitor stuck at the gate: fall back to the normal arcade view.
-   if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){
-     close();
-     return;
-   }
-   try{
-     await document.documentElement.requestFullscreen();
-   }catch(err){
-     // A rejected fullscreen request is a browser restriction, not a reason to block play.
-   }
-   close();
- });
- document.addEventListener('fullscreenchange',()=>{
-   if(!document.fullscreenElement&&!gate.hidden)note.textContent='Full screen was closed. Choose how you would like to enter.';
- });
-})();
+;
 </script>
 </body></html>

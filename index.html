@@ -53,6 +53,11 @@ canvas{display:block;width:100%;max-width:100%;height:auto;margin:12px auto;bord
 .stage input[type=number]{width:170px;max-width:100%;padding:9px;background:var(--panel);border:1px solid var(--line);color:var(--white);font:11px var(--mono)}
 .crossy-pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:6px;justify-content:center;margin:10px auto}.crossy-pad button{border:1px solid #8aa77e;background:linear-gradient(145deg,#354a3d,#202e2b);color:#e8dfbf;border-radius:9px;font-size:15px;box-shadow:0 3px 0 #121c19;touch-action:manipulation}.crossy-pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #121c19}.crossy-pad button[data-dir=up]{grid-column:2;grid-row:1}.crossy-pad button[data-dir=left]{grid-column:1;grid-row:2}.crossy-pad button[data-dir=down]{grid-column:2;grid-row:2}.crossy-pad button[data-dir=right]{grid-column:3;grid-row:2}#crossy{background:#243b32;border:2px solid #8aa77e;border-radius:10px;box-shadow:0 10px 25px #0005;max-width:480px}
 /* Focused cabinet mode */
+/* Hide the entire landing hero while a cabinet is active */
+body.game-active .hero{display:none!important}
+body.game-active main.shell{padding-top:0!important}
+body.game-active .game-view{display:block!important}
+
 body.game-active{overflow-x:hidden;overflow-y:auto}
 body.game-active>.topbar,body.game-active .footer{display:none!important}
 body.game-active main.shell{width:100%;max-width:none;margin:0;padding:0 22px}

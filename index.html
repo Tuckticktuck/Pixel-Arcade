@@ -342,10 +342,10 @@ actions(stage,reset,'NEW RUN');reset();cleanup=()=>{cancelAnimationFrame(raf);wi
 
 function galagaGame(stage){
 let u=arcadeCanvas(stage,'galaga','GALAGA: STARFALL','Move: ← → / A D or drag. Fire: SPACE / FIRE. Bomb: B. Pause: P.',480,600),c=u.c,ctx=u.ctx;
-let ship,shots,enemyShots,enemies,drops,particles,stars,score,lives,wave,bombs,over,paused,raf,last,keys={},fireHeld=false,fireCd=0,invuln=0,shake=0,boss=null,best=+(localStorage.galagaBest||0),combo=0,comboTimer=0;
+let ship,shots,enemyShots,enemies,drops,particles,stars,score,lives,wave,bombs,over,paused,raf,last,keys={},fireHeld=false,fireCd=0,invuln=0,shake=0,boss=null,rapid=0,best=+(localStorage.galagaBest||0),combo=0,comboTimer=0;
 const W=480,H=600;
 function reset(){
- cancelAnimationFrame(raf);ship={x:240,y:535,speed:340,weapon:1,shield:0};shots=[];enemyShots=[];drops=[];particles=[];stars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*2}));score=0;lives=3;wave=1;bombs=2;over=false;paused=false;fireCd=0;invuln=2;shake=0;boss=null;combo=0;comboTimer=0;last=0;spawnWave();u.msg.textContent='';stats();raf=requestAnimationFrame(loop)
+ cancelAnimationFrame(raf);ship={x:240,y:535,speed:340,weapon:1,shield:0};shots=[];enemyShots=[];drops=[];particles=[];stars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*2}));score=0;lives=3;wave=1;bombs=2;over=false;paused=false;fireCd=0;invuln=2;shake=0;boss=null;rapid=0;combo=0;comboTimer=0;last=0;spawnWave();u.msg.textContent='';stats();raf=requestAnimationFrame(loop)
 }
 function spawnWave(){
  enemies=[];boss=null;
@@ -359,7 +359,7 @@ function dropAt(x,y){if(Math.random()<.16){let type=['spread','rapid','shield','
 function killEnemy(i){let e=enemies[i];if(!e)return;burst(e.x,e.y,e.type==='elite'?'#ffb45c':'#ff5e91',13);score+=e.type==='elite'?30:e.type==='swift'?20:10;combo++;comboTimer=2.2;if(combo>1)score+=Math.min(50,combo*2);dropAt(e.x,e.y);enemies.splice(i,1)}
 function damage(){if(invuln>0||over||paused)return;if(ship.shield>0){ship.shield=0;invuln=1.1;burst(ship.x,ship.y,'#55e8ff',18);shake=7;return}lives--;invuln=1.8;shake=12;burst(ship.x,ship.y,'#5cf5e6',24);shots=[];if(lives<=0)finish()}
 function finish(){over=true;best=Math.max(best,score);localStorage.galagaBest=best;u.msg.textContent='MISSION FAILED · SCORE '+score+' · PRESS NEW GAME';}
-function fire(){if(fireCd>0)return;let spread=ship.weapon>=2;shots.push({x:ship.x,y:ship.y-20,vx:0,vy:-520});if(spread){shots.push({x:ship.x-13,y:ship.y-13,vx:-85,vy:-480},{x:ship.x+13,y:ship.y-13,vx:85,vy:-480})}fireCd=ship.weapon>=3?.105:ship.weapon===2?.16:.23}
+function fire(){if(fireCd>0)return;let spread=ship.weapon>=2;shots.push({x:ship.x,y:ship.y-20,vx:0,vy:-520});if(spread){shots.push({x:ship.x-13,y:ship.y-13,vx:-85,vy:-480},{x:ship.x+13,y:ship.y-13,vx:85,vy:-480})}fireCd=rapid>0?.075:ship.weapon>=3?.105:ship.weapon===2?.16:.23}
 function bomb(){if(bombs<=0||over||paused)return;bombs--;burst(ship.x,ship.y-80,'#ffe17a',36);enemyShots=[];if(boss){boss.hp-=Math.ceil(boss.max*.18);if(boss.hp<=0){score+=500;burst(boss.x,boss.y,'#ffb45c',45);boss=null;wave++;u.msg.textContent='CAPITAL SHIP DESTROYED · WAVE '+wave;spawnWave()}}else{score+=enemies.length*8;enemies.forEach(e=>burst(e.x,e.y,'#ff6381',5));enemies=[]}shake=10;stats()}
 function drawShip(){
  ctx.save();ctx.translate(ship.x,ship.y);
@@ -393,7 +393,7 @@ function draw(t){
  drops.forEach(d=>{ctx.save();ctx.translate(d.x,d.y);ctx.rotate(Math.sin(d.spin)*.2);ctx.fillStyle=({spread:'#a58bff',rapid:'#ffe17a',shield:'#5cf5e6',bomb:'#ff8d72'})[d.type];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.fillRect(-10,-10,20,20);ctx.fillStyle='#18213a';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(({spread:'S',rapid:'R',shield:'+',bomb:'B'})[d.type],0,1);ctx.restore()});
  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)});ctx.globalAlpha=1;
  if(!over&&(invuln<=0||Math.floor(invuln*12)%2===0))drawShip();
- ctx.fillStyle='#eaf2ff';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText('WEAPON '+ship.weapon+'/3',16,580);ctx.textAlign='right';ctx.fillText('SHIELD '+(ship.shield>0?'ACTIVE':'—'),464,580);
+ ctx.fillStyle='#eaf2ff';ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText('WEAPON '+ship.weapon+'/3',16,580);ctx.textAlign='right';ctx.fillText('SHIELD '+(ship.shield>0?'ACTIVE':'—')+'  RAPID '+(rapid>0?'ACTIVE':'—'),464,580);
  if(paused){ctx.fillStyle='#080d1dcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffe17a';ctx.textAlign='center';ctx.font='bold 30px monospace';ctx.fillText('PAUSED',240,285);ctx.font='12px monospace';ctx.fillStyle='#dce7ff';ctx.fillText('PRESS P OR RESUME',240,315)}
  if(over){ctx.fillStyle='#080d1dcc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ff809b';ctx.textAlign='center';ctx.font='bold 25px monospace';ctx.fillText('MISSION FAILED',240,275);ctx.fillStyle='#ffe17a';ctx.font='14px monospace';ctx.fillText('SCORE '+score,240,305)}
  ctx.restore()
@@ -402,7 +402,7 @@ function loop(t){
  if(over||paused){draw(t);return}let dt=Math.min(.035,(t-last)/1000||0);last=t;
  stars.forEach(s=>{s.y+= (24+s.z*55)*dt;if(s.y>H){s.y=0;s.x=Math.random()*W}});
  let dir=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);ship.x=Math.max(24,Math.min(W-24,ship.x+dir*ship.speed*dt));
- fireCd=Math.max(0,fireCd-dt);invuln=Math.max(0,invuln-dt);ship.shield=Math.max(0,ship.shield-dt);comboTimer=Math.max(0,comboTimer-dt);if(!comboTimer)combo=0;
+ fireCd=Math.max(0,fireCd-dt);invuln=Math.max(0,invuln-dt);ship.shield=Math.max(0,ship.shield-dt);rapid=Math.max(0,rapid-dt);comboTimer=Math.max(0,comboTimer-dt);if(!comboTimer)combo=0;
  if(keys[' ']||fireHeld)fire();
  shots.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt});shots=shots.filter(b=>b.y>-20);
  enemies.forEach(e=>{
@@ -416,7 +416,7 @@ function loop(t){
  for(let i=shots.length-1;i>=0;i--){let b=shots[i],hit=-1;if(boss&&Math.abs(b.x-boss.x)<72&&Math.abs(b.y-boss.y)<42){boss.hp--;shots.splice(i,1);burst(b.x,b.y,'#ffe17a',2);if(boss.hp<=0){score+=500+wave*20;burst(boss.x,boss.y,'#ffb45c',55);boss=null;wave++;u.msg.textContent='BOSS DEFEATED · WAVE '+wave;spawnWave()}continue}
   hit=enemies.findIndex(e=>Math.abs(b.x-e.x)<21&&Math.abs(b.y-e.y)<20);if(hit>=0){let e=enemies[hit];e.hp--;shots.splice(i,1);if(e.hp<=0)killEnemy(hit)}
  }
- drops.forEach(d=>{d.y+=d.vy*dt;d.spin+=dt*4});for(let i=drops.length-1;i>=0;i--){let d=drops[i];if(Math.hypot(d.x-ship.x,d.y-ship.y)<28){if(d.type==='spread')ship.weapon=Math.min(3,ship.weapon+1);if(d.type==='rapid')ship.speed=380,fireCd=0; if(d.type==='shield')ship.shield=7;if(d.type==='bomb')bombs=Math.min(5,bombs+1);score+=25;burst(d.x,d.y,'#ffe17a',12);drops.splice(i,1)}else if(d.y>H+15)drops.splice(i,1)}
+ drops.forEach(d=>{d.y+=d.vy*dt;d.spin+=dt*4});for(let i=drops.length-1;i>=0;i--){let d=drops[i];if(Math.hypot(d.x-ship.x,d.y-ship.y)<28){if(d.type==='spread')ship.weapon=Math.min(3,ship.weapon+1);if(d.type==='rapid')rapid=8,fireCd=0; if(d.type==='shield')ship.shield=7;if(d.type==='bomb')bombs=Math.min(5,bombs+1);score+=25;burst(d.x,d.y,'#ffe17a',12);drops.splice(i,1)}else if(d.y>H+15)drops.splice(i,1)}
  if(invuln<=0){let hitShot=enemyShots.some(b=>Math.hypot(b.x-ship.x,b.y-ship.y)<(b.r||5)+12),hitEnemy=enemies.some(e=>Math.hypot(e.x-ship.x,e.y-ship.y)<24);if(hitShot||hitEnemy){enemyShots=[];damage()}}
  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy*=.985;p.life-=dt});particles=particles.filter(p=>p.life>0);
  if(!boss&&!enemies.length&&!over){wave++;ship.weapon=Math.min(3,ship.weapon+(wave%2===0?1:0));u.msg.textContent='WAVE '+wave+' · INCOMING';spawnWave()}

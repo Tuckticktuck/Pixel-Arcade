@@ -316,7 +316,7 @@ function laneFor(row){let type=row<2?'grass':Math.random()<.29?'grass':Math.rand
 if(type==='forest'){for(let x=0;x<COLS;x++)if(Math.random()<.22)lane.trees.push(x)}
 if(type==='road'){let count=2+Math.floor(Math.random()*2),gap=W/count;for(let i=0;i<count;i++){let w=58+Math.random()*28;lane.cars.push({x:i*gap+Math.random()*35,w,h:27,color:['#e87965','#e7bd69','#7fb4a3','#8c91c7'][Math.floor(Math.random()*4)],type:Math.random()<.5?'car':'van'})}}
 return lane}
-function reset(){lanes=Array.from({length:ROWS},(_,i)=>laneFor(i));player={x:4,y:9,drawX:4,drawY:9};score=0;over=false;moveLock=0;hop=0;shake=0;u.msg.textContent='';last=0;updateStats();draw();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function reset(){lanes=Array.from({length:ROWS},(_,i)=>laneFor(i));lanes[8]=laneFor(0);lanes[9]=laneFor(0);lanes[10]=laneFor(0);player={x:4,y:9,drawX:4,drawY:9};score=0;over=false;moveLock=0;hop=0;shake=0;u.msg.textContent='';last=0;updateStats();draw();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function updateStats(){u.stats.textContent='DISTANCE '+score+'   ·   BEST '+best}
 function lose(reason){if(over)return;over=true;shake=10;u.msg.textContent=reason+' · DISTANCE '+score+' · TAP NEW RUN';if(score>best){best=score;localStorage.crossyBest=best}updateStats()}
 function blocked(x,y){if(x<0||x>=COLS||y<0||y>=ROWS)return true;let lane=lanes[y];return lane.type==='forest'&&lane.trees.includes(x)}

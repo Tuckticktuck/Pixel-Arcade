@@ -110,8 +110,8 @@ summary.innerHTML='<span class="game-menu-title">GAME MENU</span><span class="ga
 let content=document.createElement('div');content.className='game-menu-content';
 menu.append(summary,content);
 let first=candidates[0];
-candidates.forEach(el=>content.appendChild(el));
 stage.insertBefore(menu,first);
+candidates.forEach(el=>content.appendChild(el));
 }
 function stopGame(){cleanup();cleanup=()=>{};if(currentTimer)clearTimeout(currentTimer);currentTimer=null}
 function browseGames(){const library=document.getElementById('games');if(!library)return;library.classList.remove('hidden');const gameView=document.getElementById('gameView');if(gameView){gameView.classList.remove('open');gameView.style.display='none'}requestAnimationFrame(()=>{const top=library.getBoundingClientRect().top+window.scrollY-12;window.scrollTo({top:Math.max(0,top),behavior:'smooth'})})}

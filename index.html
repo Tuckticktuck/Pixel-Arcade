@@ -1018,11 +1018,14 @@ for(let i=0;i<14;i++){let x=(i*59+elapsed*8)%760,y=292+(i%4)*32;ctx.fillStyle='#
 /* dock and angler */
 rounded(30,245,165,19,5,'#9a7049','#5c4939');for(let i=0;i<5;i++){ctx.fillStyle='#d7ad75';ctx.fillRect(40+i*31,247,3,15)}
 ctx.fillStyle='#263c46';ctx.fillRect(84,197,16,48);ctx.fillStyle='#d7b68b';ctx.fillRect(79,183,25,22);ctx.fillStyle='#263c46';ctx.fillRect(77,174,29,9);ctx.fillStyle='#e5b77e';ctx.fillRect(85,163,16,19);ctx.fillStyle='#172d3c';ctx.fillRect(81,161,21,6);ctx.fillStyle='#e7d4ad';ctx.fillRect(93,208,6,23);
-/* rod, line and bobber */
+/* rod and cast line: keep the bobber hidden until a cast begins */
 ctx.strokeStyle='#d7bd8c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(100,178);ctx.quadraticCurveTo(205,155,355,224);ctx.stroke();
+const lineIsOut=['casting','waiting','bite','fight'].includes(phase);
 const bobY=bob.y+Math.sin(elapsed*3.5)*2.5+(phase==='bite'?Math.sin(elapsed*20)*5:0);
+if(lineIsOut){
 ctx.strokeStyle='#f8f0d8';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(355,224);ctx.quadraticCurveTo(435,245,bob.x,bobY);ctx.stroke();
 ctx.fillStyle='#f8f0d8';ctx.beginPath();ctx.arc(bob.x,bobY-7,4,Math.PI,0);ctx.fill();ctx.fillStyle='#f26f79';ctx.beginPath();ctx.ellipse(bob.x,bobY,7,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(bob.x-2,bobY-7,4,4);
+}
 if(phase==='bite'){ctx.strokeStyle='#fff1a8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(bob.x,bobY+5,19+Math.sin(elapsed*18)*5,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff1a8';ctx.font='900 16px monospace';ctx.textAlign='center';ctx.fillText('!',bob.x,bobY-27);ctx.textAlign='left'}
 if(phase==='fight'&&fish){
 let fx=430+Math.sin(elapsed*2.2)*75,fy=354+Math.sin(elapsed*3.4)*13;

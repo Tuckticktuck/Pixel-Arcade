@@ -100,6 +100,14 @@ body.drawer-open .arcade-drawer-backdrop{opacity:1;pointer-events:auto}body.draw
   -webkit-touch-callout:none!important;touch-action:manipulation;
 }
 #stage{ -webkit-touch-callout:none; }
+
+/* Large, multi-touch platformer controls */
+.platformer-controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;align-items:stretch;width:min(100%,560px);margin:22px auto 12px!important;padding:0 4px;touch-action:none}
+.platformer-controls .game-btn{min-width:0;min-height:82px;padding:14px 8px!important;border:2px solid #52658d!important;border-radius:15px!important;background:linear-gradient(160deg,#202d4c,#141d34)!important;color:#f4f5ff!important;font:700 19px var(--mono)!important;box-shadow:0 5px 0 #090f20,0 8px 18px #0003;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;pointer-events:auto}
+.platformer-controls .game-btn.primary{background:linear-gradient(145deg,#68f6e2,#36bfb8)!important;border-color:#8affee!important;color:#071923!important;font-size:17px!important;box-shadow:0 5px 0 #176d72,0 8px 18px #0003}
+.platformer-controls .game-btn.is-pressed{transform:translateY(3px);filter:brightness(1.18);box-shadow:0 2px 0 #090f20}
+@media(max-width:600px){.platformer-controls{gap:10px!important;width:100%;margin:20px auto 14px!important}.platformer-controls .game-btn{min-height:92px;font-size:24px!important;border-radius:17px!important}.platformer-controls .game-btn.primary{font-size:16px!important}}
+@media(max-width:380px){.platformer-controls .game-btn{min-height:84px;font-size:21px!important}}
 </style>
 </head>
 <body>
@@ -637,7 +645,7 @@ function loop(t){if(over)return;let dt=Math.min(.035,(t-last)/1000||0);last=t;if
 function pointer(e){let r=c.getBoundingClientRect();paddle=Math.max(0,Math.min(460,(e.clientX-r.left)*560/r.width-50));if(e.type==='pointerdown')launchBall()}c.style.touchAction='none';c.addEventListener('pointermove',pointer);c.addEventListener('pointerdown',pointer);let key=e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();launchBall()}},up=e=>keys[e.key]=false;window.addEventListener('keydown',key);window.addEventListener('keyup',up);u.controls.innerHTML='<button class="game-btn" id="arserve">SERVE / LAUNCH</button>';$('#arserve').onclick=launchBall;actions(stage,()=>{reset()},'NEW GAME');reset();cleanup=()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',key);window.removeEventListener('keyup',up)}
 }
 function platformerGame(stage){
-stage.innerHTML='<h3>PIXEL PLATFORMER</h3><p class="help">Move: A/D or ←/→ · Jump: W / ↑ / SPACE · Land on enemies, collect every gem, and reach the exit.</p><div class="stats" id="pfstats"></div><canvas id="platformerCanvas" width="720" height="440" aria-label="Pixel platformer"></canvas><div class="game-actions platformer-controls"><button class="game-btn" data-pf="left">◀</button><button class="game-btn" data-pf="right">▶</button><button class="game-btn primary" data-pf="jump">JUMP ▲</button></div><div class="notice" id="pfmsg">WORLD 1 · FIND THE EXIT!</div>';
+stage.innerHTML='<h3>PIXEL PLATFORMER</h3><p class="help">Move: A/D or ←/→ · Jump: W / ↑ / SPACE · Land on enemies, collect every gem, and reach the exit.</p><div class="stats" id="pfstats"></div><canvas id="platformerCanvas" width="720" height="440" aria-label="Pixel platformer"></canvas><div class="game-actions platformer-controls"><button class="game-btn" data-pf="left" aria-label="Move left">◀</button><button class="game-btn" data-pf="right" aria-label="Move right">▶</button><button class="game-btn primary" data-pf="jump" aria-label="Jump">JUMP ▲</button></div><div class="notice" id="pfmsg">WORLD 1 · FIND THE EXIT!</div>';
 const c=$('#platformerCanvas'),ctx=c.getContext('2d'),W=720,H=440,keys={};let level=0,world=3100,player,platforms,coins,enemies,checkpoints,got,score,lives,cam,over,won,raf,last=0,particles=[],toast='',toastTime=0;
 const maps=[
 {theme:'SUNLIT MEADOW',ground:[[0,510],[590,430],[1080,470],[1630,430],[2180,420],[2700,400]],ledges:[[230,315,135],[690,285,130],[850,225,110],[1190,300,130],[1400,235,130],[1740,300,140],[1950,235,130],[2300,295,130],[2500,225,130]],coins:[[280,275],[735,245],[890,185],[1235,260],[1450,195],[1790,260],[1995,195],[2340,255],[2540,185]],enemies:[[390,330,330,475,65],[790,400,620,980,75],[1320,330,1150,1510,82],[1830,400,1680,2110,88],[2400,400,2240,2630,95]]},
@@ -650,7 +658,8 @@ function stats(){let total=coins.length,done=coins.filter(q=>q.taken).length;$('
 function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function jump(){if(over)return;player.jumpBuffer=.14}
 function keyEvent(e,down){let k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' '].includes(k))e.preventDefault();keys[k]=down;if(down&&['arrowup','w',' '].includes(k))jump()}
-function bindHold(btn,key){let b=stage.querySelector('[data-pf="'+btn+'"]');const on=e=>{e.preventDefault();keys[key]=true;if(key==='jump')jump();b.setPointerCapture?.(e.pointerId)};const off=()=>keys[key]=false;b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off))}
+const pfPointers={left:new Set(),right:new Set(),jump:new Set()};
+function bindHold(btn,key){let b=stage.querySelector('[data-pf="'+btn+'"]'),active=pfPointers[btn];const on=e=>{e.preventDefault();if(active.has(e.pointerId))return;active.add(e.pointerId);keys[key]=true;b.classList.add('is-pressed');if(key==='jump')jump();try{b.setPointerCapture(e.pointerId)}catch(err){}};const off=e=>{if(e.pointerId!==undefined)active.delete(e.pointerId);else active.clear();keys[key]=active.size>0;if(!keys[key])b.classList.remove('is-pressed')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('contextmenu',e=>e.preventDefault());}
 function burst(x,y,color,n=10){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.8)*180,life:.45,max:.45,color})}
 function draw(){
 let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,level===0?'#142d48':level===1?'#2b2444':'#111b43');sky.addColorStop(1,level===0?'#4d7890':level===1?'#60436a':'#24516b');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);

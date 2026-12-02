@@ -674,6 +674,15 @@ let goal=world-100;ctx.fillStyle='#d8e3ee';ctx.fillRect(goal,250,7,120);ctx.fill
 particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,4,4)});ctx.globalAlpha=1;
 if(player.inv<=0||Math.floor(performance.now()/90)%2===0){ctx.fillStyle='#0e1a2d';ctx.fillRect(player.x-2,player.y+5,player.w+4,player.h);ctx.fillStyle=level===2?'#5cf5e6':'#64f4db';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#10223a';let eye=player.face>0?player.x+16:player.x+5;ctx.fillRect(eye,player.y+8,5,6);ctx.fillStyle='#ff63b7';ctx.fillRect(player.x+3,player.y+25,8,9);ctx.fillRect(player.x+15,player.y+25,8,9);ctx.fillStyle='#ffffff55';ctx.fillRect(player.x+4,player.y+3,14,3)}
 ctx.restore();
+if(over){
+ctx.fillStyle='#050a18bb';ctx.fillRect(0,0,W,H);
+ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillStyle=won?'#5cf5e6':'#ffe17a';ctx.font='bold 25px monospace';
+ctx.fillText(won?'ADVENTURE COMPLETE':'GAME OVER',W/2,H/2-28);
+ctx.fillStyle='#ffffff';ctx.font='bold 17px monospace';
+ctx.fillText('TAP THE GAME TO PLAY AGAIN',W/2,H/2+18);
+ctx.textAlign='left';ctx.textBaseline='alphabetic';
+}
 }
 function checkpointRespawn(){lives--;if(lives<=0){over=true;$('#pfmsg').textContent='GAME OVER · RESTART TO TRY AGAIN';stats();return}player.x=player.checkpoint;player.y=280;player.vx=0;player.vy=0;player.inv=1.7;player.ground=false;$('#pfmsg').textContent='BACK TO CHECKPOINT · '+lives+' LIVES LEFT';stats()}
 function nextLevel(){if(level===2){over=true;won=true;score+=lives*100;$('#pfmsg').textContent='YOU BEAT ALL 3 WORLDS! FINAL SCORE '+score+' · RESTART TO PLAY AGAIN';stats();return}level++;buildLevel();got=0;cam=0;player.x=55;player.y=290;player.vx=player.vy=0;player.checkpoint=55;player.inv=1;$('#pfmsg').textContent='WORLD '+(level+1)+' · '+maps[level].theme;stats();burst(player.x+12,player.y+15,'#5cf5e6',24)}
@@ -692,7 +701,9 @@ if(player.inv>0)player.inv-=dt;
 particles=particles.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;return p.life>0});
 if(player.x>world-145){score+=got*50;nextLevel()}
 cam=Math.max(0,Math.min(world-W,player.x-W*.34));stats();draw();if(!over)raf=requestAnimationFrame(loop)}
-const down=e=>keyEvent(e,true),up=e=>keyEvent(e,false);window.addEventListener('keydown',down);window.addEventListener('keyup',up);bindHold('left','a');bindHold('right','d');bindHold('jump','jump');actions(stage,reset,'RESTART ADVENTURE');reset();
+const down=e=>keyEvent(e,true),up=e=>keyEvent(e,false);window.addEventListener('keydown',down);window.addEventListener('keyup',up);bindHold('left','a');bindHold('right','d');bindHold('jump','jump');c.style.cursor='pointer';
+c.addEventListener('pointerdown',e=>{if(over){e.preventDefault();e.stopPropagation();reset()}});
+reset();
 cleanup=()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);Object.keys(keys).forEach(k=>keys[k]=false)}
 }
 function microRacersGame(stage){

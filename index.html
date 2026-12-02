@@ -125,7 +125,7 @@ body.entry-locked{overflow:hidden}
     <div class="entry-mark" aria-hidden="true">PA</div>
     <div class="entry-eyebrow">/// PIXEL ARCADE ///</div>
     <h1 id="entryTitle">READY TO PLAY?</h1>
-    <p id="entryDescription">Choose how you want to enter the arcade. Full screen gives you a more immersive play space. You can also continue in your normal browser window.</p>
+    <p id="entryDescription">Choose how you want to enter the arcade. Full screen gives you a more immersive play space. If your browser blocks full screen, the arcade will open normally so you can still play.</p>
     <div class="entry-actions">
       <button class="entry-full" id="entryFullscreen" type="button">ENTER FULL SCREEN</button>
       <button class="entry-normal" id="entryContinue" type="button">CONTINUE NORMALLY</button>
@@ -797,16 +797,18 @@ $('#search').addEventListener('input',filterCards);let category='all';document.q
  const close=()=>{gate.hidden=true;document.body.classList.remove('entry-locked')};
  normal.addEventListener('click',close);
  full.addEventListener('click',async()=>{
+   // Embedded browsers (including some iOS in-app browsers) block the Fullscreen API.
+   // Never leave the visitor stuck at the gate: fall back to the normal arcade view.
    if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){
-     note.textContent='Full screen is not supported here. Choose Continue Normally to enter.';
+     close();
      return;
    }
    try{
      await document.documentElement.requestFullscreen();
-     close();
    }catch(err){
-     note.textContent='Your browser did not allow full screen. You can continue normally instead.';
+     // A rejected fullscreen request is a browser restriction, not a reason to block play.
    }
+   close();
  });
  document.addEventListener('fullscreenchange',()=>{
    if(!document.fullscreenElement&&!gate.hidden)note.textContent='Full screen was closed. Choose how you would like to enter.';

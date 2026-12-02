@@ -108,6 +108,9 @@ body.drawer-open .arcade-drawer-backdrop{opacity:1;pointer-events:auto}body.draw
 .platformer-controls .game-btn.is-pressed{transform:translateY(3px);filter:brightness(1.18);box-shadow:0 2px 0 #090f20}
 @media(max-width:600px){.platformer-controls{gap:10px!important;width:100%;margin:20px auto 14px!important}.platformer-controls .game-btn{min-height:92px;font-size:24px!important;border-radius:17px!important}.platformer-controls .game-btn.primary{font-size:16px!important}}
 @media(max-width:380px){.platformer-controls .game-btn{min-height:84px;font-size:21px!important}}
+
+.game-replay-surface{cursor:pointer;touch-action:manipulation}
+.game-replay-surface:focus-visible{outline:2px solid var(--accent,#5cf5e6);outline-offset:4px}
 </style>
 </head>
 <body>
@@ -161,7 +164,29 @@ function browseGames(){const library=document.getElementById('games');if(!librar
 function goHome(){stopGame();setArcadeDrawer(false);document.body.classList.remove('game-active');let hero=document.querySelector('.hero');if(hero)hero.style.display='';let topbar=document.querySelector('.topbar');if(topbar)topbar.style.display='';let footer=document.querySelector('.footer');if(footer)footer.style.display='';$('#gameView').classList.remove('open');$('#gameView').style.display='none';$('.library').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function ensureArcadeDrawer(){if(document.getElementById('arcadeDrawer'))return;let toggle=document.createElement('button');toggle.className='arcade-drawer-toggle';toggle.type='button';toggle.setAttribute('aria-label','Open game menu');toggle.setAttribute('aria-expanded','false');toggle.innerHTML='☰';toggle.onclick=()=>setArcadeDrawer(true);let backdrop=document.createElement('div');backdrop.className='arcade-drawer-backdrop';backdrop.onclick=()=>setArcadeDrawer(false);let drawer=document.createElement('aside');drawer.className='arcade-drawer';drawer.id='arcadeDrawer';drawer.setAttribute('aria-label','Game navigation');let top=document.createElement('div');top.className='arcade-drawer-top';top.innerHTML='<span class="arcade-drawer-brand">PIXEL ARCADE</span><button class="arcade-drawer-close" type="button" aria-label="Close menu">×</button>';top.querySelector('button').onclick=()=>setArcadeDrawer(false);let label=document.createElement('div');label.className='arcade-drawer-label';label.textContent='CHOOSE A CABINET';let list=document.createElement('div');list.className='arcade-drawer-list';list.id='arcadeDrawerList';Object.entries(titles).forEach(([id,name])=>{let b=document.createElement('button');b.type='button';b.className='arcade-drawer-item';b.dataset.game=id;b.textContent=name;b.onclick=()=>launch(id);list.append(b)});let rules=document.createElement('button');rules.type='button';rules.className='arcade-drawer-rules';rules.textContent='▤  VIEW GAME RULES';rules.onclick=()=>{setArcadeDrawer(false);showGameRules()};let home=document.createElement('button');home.type='button';home.className='arcade-drawer-home';home.textContent='← BACK TO ARCADE HOME';home.onclick=()=>{setArcadeDrawer(false);goHome()};drawer.append(top,label,list,rules,home);document.body.append(toggle,backdrop,drawer)}function showGameRules(){let modal=document.getElementById('arcadeRulesModal');if(!modal){modal=document.createElement('div');modal.id='arcadeRulesModal';modal.className='arcade-rules-modal';modal.innerHTML='<section class="arcade-rules-card" role="dialog" aria-modal="true" aria-labelledby="arcadeRulesTitle"><div class="arcade-rules-head"><span id="arcadeRulesTitle">GAME RULES</span><button type="button" class="arcade-rules-close" aria-label="Close rules">×</button></div><div class="arcade-rules-body"></div></section>';modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('visible')});modal.querySelector('.arcade-rules-close').onclick=()=>modal.classList.remove('visible');document.body.append(modal)}modal.querySelector('.arcade-rules-body').textContent=currentGameRules||'Rules are not available for this game yet.';modal.classList.add('visible')}
 function setArcadeDrawer(open){document.body.classList.toggle('drawer-open',open);let t=document.querySelector('.arcade-drawer-toggle');if(t)t.setAttribute('aria-expanded',String(open))}function launch(id){stopGame();ensureArcadeDrawer();setArcadeDrawer(false);document.body.classList.add('game-active');let hero=document.querySelector('.hero');if(hero)hero.style.display='none';let topbar=document.querySelector('.topbar');if(topbar)topbar.style.display='none';let footer=document.querySelector('.footer');if(footer)footer.style.display='none';document.querySelectorAll('.arcade-drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.game===id));$('.library').classList.add('hidden');$('#gameView').style.display='block';$('#gameView').classList.add('open');$('#gameTitle').textContent=titles[id];let stage=$('#stage');stage.innerHTML='';stage.oncontextmenu=e=>{if(!e.target.closest('input,textarea,select,[contenteditable="true"]'))e.preventDefault()};stage.onselectstart=e=>{if(!e.target.closest('input,textarea,select,[contenteditable="true"]'))e.preventDefault()};({snake:snakeGame,ttt:tttGame,'2048':game2048,memory:memoryGame,pong:pongGame,breakout:breakoutGame,mines:minesGame,connect:connectGame,tetris:tetrisGame,invaders:invadersGame,asteroids:asteroidsGame,maze:mazeGame,crossy:crossyGame,snakeArena:snakeArenaGame,tag:tagGame,roulette:rouletteGame,blackjack:blackjackGame,galaga:galagaGame,airhockey:airHockeyGame,mazechase:mazeChaseGame,arkanoid:arkanoidGame,pinball:pinballGame,platformer:platformerGame,racer:microRacersGame})[id](stage);compactGameInterface(stage);window.scrollTo({top:0,behavior:'instant'})}
-function actions(stage,reset,label='RESTART'){let row=document.createElement('div');row.className='game-actions';let b=document.createElement('button');b.className='game-btn';b.textContent='↻ '+label;b.onclick=reset;row.append(b);stage.append(row)}
+function actions(stage,reset,label='RESTART'){
+const surfaces=[...stage.querySelectorAll('canvas,.board,.connect,.memory')];
+surfaces.forEach(el=>el.classList.add('game-replay-surface'));
+let msg=stage.querySelector('.notice');
+if(!msg){msg=document.createElement('div');msg.className='notice';stage.append(msg)}
+const baseMessage=msg.textContent;
+let ended=false;
+const terminal=/GAME OVER|YOU WIN|YOU WON|CPU WINS|WINS!|DRAW|VICTORY|COMPLETE|COMPLETED|ALL CLEAR|LEVEL CLEARED|OUT OF LIVES|ROUND OVER|MATCH OVER|FINISH(?:ED)?/i;
+const observer=new MutationObserver(()=>{
+const text=stage.innerText||'';
+const now=terminal.test(text);
+if(now&&!ended){ended=true;msg.dataset.replayBase=msg.textContent||'';msg.textContent=(msg.textContent?msg.textContent+' · ':'')+'TAP THE GAME TO PLAY AGAIN';}
+else if(!now&&ended){ended=false;msg.textContent=msg.dataset.replayBase||'';delete msg.dataset.replayBase;}
+});
+observer.observe(stage,{subtree:true,childList:true,characterData:true});
+const replay=e=>{
+if(!ended)return;
+if(!e.target.closest('.game-replay-surface'))return;
+e.preventDefault();e.stopPropagation();ended=false;observer.disconnect();reset();observer.observe(stage,{subtree:true,childList:true,characterData:true});msg.textContent='';delete msg.dataset.replayBase;
+};
+stage.addEventListener('pointerdown',replay,true);
+stage._gameReplayCleanup=()=>{observer.disconnect();stage.removeEventListener('pointerdown',replay,true)};
+}
 function notice(stage,id){let n=document.createElement('div');n.className='notice';n.id=id;stage.append(n);return n}
 function snakeGame(stage){
 stage.innerHTML='<h3>SNAKE</h3><p class="help">Arrow keys / WASD, swipe, or tap the arrows. Eat the glowing fruit.</p><div class="stats">SCORE <strong id="ss">0</strong> BEST <strong id="sb">0</strong></div><canvas id="sc" width="400" height="400" aria-label="Snake game board"></canvas><div class="mobile-pad"><button class="game-btn" data-d="up">▲</button><button class="game-btn" data-d="left">◀</button><button class="game-btn" data-d="down">▼</button><button class="game-btn" data-d="right">▶</button></div>';

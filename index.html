@@ -749,7 +749,7 @@ if(Math.random()<.38)pickups.push({x:clamp(p.x+p.w/2+rnd(-18,18),12,W-12),y:p.y-
 if(Math.random()<.035)pickups.push({x:clamp(p.x+p.w/2+rnd(-20,20),15,W-15),y:p.y-rnd(45,65),r:13,type:'rocket',taken:false,phase:Math.random()*6.28});
 if(Math.random()<.14&&p.type!=='crumble')enemies.push({x:p.x+rnd(5,Math.max(6,p.w-25)),y:p.y-27,w:24,h:25,dir:Math.random()<.5?-1:1,speed:rnd(24,45),platform:p,alive:true});
 }
-function reset(){cancelAnimationFrame(raf);player={x:184,y:START_Y-42,w:32,h:42,vx:0,vy:0,face:1};platforms=[platform(START_Y,155,'normal')];pickups=[];enemies=[];particles=[];generatedY=START_Y;for(let i=0;i<16;i++)addNext();camera=0;score=0;stars=0;over=false;paused=false;invulnerable=0;combo=0;boost=0;shake=0;worldTime=0;last=0;keys={};pointerDown=false;u.msg.textContent='';stats();draw();raf=requestAnimationFrame(loop)}
+function reset(){cancelAnimationFrame(raf);player={x:184,y:START_Y-42,w:32,h:42,vx:0,vy:0,face:1,lives:3};platforms=[platform(START_Y,155,'normal')];pickups=[];enemies=[];particles=[];generatedY=START_Y;for(let i=0;i<16;i++)addNext();camera=0;score=0;stars=0;over=false;paused=false;invulnerable=0;combo=0;boost=0;shake=0;worldTime=0;last=0;keys={};pointerDown=false;u.msg.textContent='';stats();draw();raf=requestAnimationFrame(loop)}
 function stats(){u.stats.textContent='HEIGHT '+Math.floor(score/10)+' m   ·   BEST '+Math.floor(best/10)+' m   ·   ★ '+stars+'   ·   ♥ '+(player?player.lives:3)}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=rnd(45,190);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.3,.7),max:.7,size:rnd(2,5),color})}}
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
@@ -799,7 +799,7 @@ if(player.y-camera<238)camera=player.y-238;
 while(generatedY>camera-230)addNext();
 platforms=platforms.filter(p=>p.y<camera+H+100&&!p.used);pickups=pickups.filter(q=>!q.taken&&q.y<camera+H+100);enemies=enemies.filter(e=>e.alive&&e.y<camera+H+100&&(!e.platform.used));
 score=Math.max(score,START_Y-player.y);if(score>best){best=score;localStorage.doodleBest=best}if(stars>bestStars){bestStars=stars;localStorage.doodleStars=bestStars}
-if(player.y-camera>H+48&&!over){over=true;u.msg.textContent='GAME OVER · HEIGHT '+Math.floor(score/10)+' m'}
+if(player.y-camera>H+48&&!over){player.lives--;combo=0;if(player.lives>0){let safe=platforms.filter(p=>!p.used&&p.y>camera+H-120).sort((a,b)=>a.y-b.y)[0];if(!safe){safe=platform(camera+H-65,150,'normal');platforms.push(safe)}player.x=clamp(safe.x+safe.w/2-player.w/2,0,W-player.w);player.y=safe.y-player.h;player.vy=-760;invulnerable=1.8;burst(player.x+16,player.y+25,'#fff2a1',18);u.msg.textContent='LIFE LOST · '+player.lives+' LEFT'}else{over=true;u.msg.textContent='GAME OVER · HEIGHT '+Math.floor(score/10)+' m'}}
 particles=particles.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;return p.life>0});stats();draw();if(!over)raf=requestAnimationFrame(loop)}
 function pause(){if(over)return;paused=!paused;pauseBtn.textContent=paused?'RESUME':'Ⅱ PAUSE';if(paused){cancelAnimationFrame(raf);draw()}else{last=0;raf=requestAnimationFrame(loop)}}
 const down=e=>{let k=e.key.toLowerCase();if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if((k==='p'||k==='escape')&&!over)pause();if(over&&k===' '){reset()}};
